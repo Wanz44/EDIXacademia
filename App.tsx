@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { AppTab } from './types';
+import { AppTab, User } from './types';
 import LandingView from './components/LandingView';
 import MCDView from './components/MCDView';
 import LogicView from './components/LogicView';
@@ -8,35 +8,44 @@ import StackView from './components/StackView';
 import APIView from './components/APIView';
 import GeminiAssistant from './components/GeminiAssistant';
 import FormationView from './components/FormationView';
+import AdminDashboardView from './components/AdminDashboardView';
 
 const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<AppTab>(AppTab.HOME);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
 
-  const handleEnterPlatform = () => {
-    setIsAuthenticated(true);
-    setActiveTab(AppTab.MCD);
+  const handleEnterPlatform = (email?: string) => {
+    const isAdmin = email === 'adonailutonadio@gmail.com';
+    setUser({
+      email: email || 'guest@example.com',
+      role: isAdmin ? 'SUPREME_ADMIN' : 'USER'
+    });
+    setActiveTab(isAdmin ? AppTab.ADMIN : AppTab.MCD);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLogout = () => {
-    setIsAuthenticated(false);
+    setUser(null);
     setActiveTab(AppTab.HOME);
   };
 
   const renderContent = () => {
     switch (activeTab) {
-      case AppTab.HOME: return <LandingView onLogin={handleEnterPlatform} onExplore={handleEnterPlatform} />;
+      case AppTab.HOME: return <LandingView onLogin={(email) => handleEnterPlatform(email)} onExplore={() => handleEnterPlatform()} />;
       case AppTab.MCD: return <MCDView />;
       case AppTab.LOGIC: return <LogicView />;
       case AppTab.STACK: return <StackView />;
       case AppTab.API: return <APIView />;
       case AppTab.ASSISTANT: return <GeminiAssistant />;
       case AppTab.FORMATION: return <FormationView />;
-      default: return <LandingView onLogin={handleEnterPlatform} onExplore={handleEnterPlatform} />;
+      case AppTab.ADMIN: return <AdminDashboardView />;
+      default: return <LandingView onLogin={(email) => handleEnterPlatform(email)} onExplore={() => handleEnterPlatform()} />;
     }
   };
+
+  const isAuthenticated = !!user;
+  const isSupremeAdmin = user?.role === 'SUPREME_ADMIN';
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
@@ -69,7 +78,6 @@ const App: React.FC = () => {
                 label="Accueil" 
               />
               
-              {/* L'option Formation est désormais visible par tous (acheteurs et admins) */}
               <HeaderNavItem 
                 active={activeTab === AppTab.FORMATION} 
                 onClick={() => setActiveTab(AppTab.FORMATION)} 
@@ -77,7 +85,15 @@ const App: React.FC = () => {
                 label="Formation" 
               />
               
-              {/* Fonctions techniques réservées aux utilisateurs connectés */}
+              {isSupremeAdmin && (
+                 <HeaderNavItem 
+                    active={activeTab === AppTab.ADMIN} 
+                    onClick={() => setActiveTab(AppTab.ADMIN)} 
+                    icon="fa-crown" 
+                    label="Admin Suprême" 
+                  />
+              )}
+
               {isAuthenticated && (
                 <>
                   <HeaderNavItem 
@@ -118,12 +134,19 @@ const App: React.FC = () => {
             <div className="hidden md:flex items-center gap-6">
               {isAuthenticated ? (
                 <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2 mr-2">
+                  <div className="flex items-center gap-2 mr-2 text-right">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] text-indigo-400 font-black uppercase tracking-widest leading-none">
+                        {isSupremeAdmin ? 'Admin Suprême' : 'Utilisateur'}
+                      </span>
+                      <span className="text-[9px] text-slate-500 font-medium truncate max-w-[120px]">
+                        {user.email}
+                      </span>
+                    </div>
                     <span className="relative flex h-2 w-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                     </span>
-                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tight">Connecté</span>
                   </div>
                   <button 
                     onClick={handleLogout}
@@ -135,7 +158,7 @@ const App: React.FC = () => {
                 </div>
               ) : (
                 <button 
-                  onClick={handleEnterPlatform}
+                  onClick={() => setActiveTab(AppTab.HOME)}
                   className="bg-indigo-600 hover:bg-indigo-500 text-white px-6 py-2.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-indigo-600/20 active:scale-95"
                 >
                   Connexion
@@ -157,11 +180,15 @@ const App: React.FC = () => {
 
         {/* Mobile Navigation Drawer */}
         {isMenuOpen && (
-          <div className="lg:hidden bg-slate-900 border-t border-slate-800 p-4 animate-slideDown">
+          <div className="lg:hidden bg-slate-900 border-t border-slate-800 p-4 animate-slideDown max-h-[80vh] overflow-y-auto">
             <div className="flex flex-col gap-2">
               <MobileNavItem active={activeTab === AppTab.HOME} onClick={() => {setActiveTab(AppTab.HOME); setIsMenuOpen(false);}} icon="fa-home" label="Accueil" />
               
               <MobileNavItem active={activeTab === AppTab.FORMATION} onClick={() => {setActiveTab(AppTab.FORMATION); setIsMenuOpen(false);}} icon="fa-user-graduate" label="Formation" />
+
+              {isSupremeAdmin && (
+                <MobileNavItem active={activeTab === AppTab.ADMIN} onClick={() => {setActiveTab(AppTab.ADMIN); setIsMenuOpen(false);}} icon="fa-crown" label="Admin Suprême" />
+              )}
 
               {isAuthenticated && (
                 <>
@@ -183,7 +210,7 @@ const App: React.FC = () => {
                 </button>
               ) : (
                 <button 
-                  onClick={() => {handleEnterPlatform(); setIsMenuOpen(false);}}
+                  onClick={() => {setActiveTab(AppTab.HOME); setIsMenuOpen(false);}}
                   className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold"
                 >
                   Connexion

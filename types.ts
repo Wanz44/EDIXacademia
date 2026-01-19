@@ -35,5 +35,11 @@ export enum AppTab {
   STACK = 'STACK',
   API = 'API',
   ASSISTANT = 'ASSISTANT',
-  FORMATION = 'FORMATION'
+  FORMATION = 'FORMATION',
+  ADMIN = 'ADMIN'
+}
+
+export interface User {
+  email: string;
+  role: 'SUPREME_ADMIN' | 'USER';
 }

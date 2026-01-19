@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 
 interface LandingViewProps {
-  onLogin: () => void;
+  onLogin: (email: string) => void;
   onExplore: () => void;
 }
 
@@ -25,7 +25,7 @@ const LandingView: React.FC<LandingViewProps> = ({ onLogin, onExplore }) => {
       ) {
         setIsConnecting(false);
         setShowLoginModal(false);
-        onLogin();
+        onLogin(loginForm.email);
       } else {
         setIsConnecting(false);
         setError("Identifiants incorrects. Veuillez vérifier votre email et mot de passe.");
